@@ -1,0 +1,555 @@
+
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Quiz visual de vocabulari</title>
+  <style>
+    :root{
+      --bg1:#fff7ed;
+      --bg2:#eff6ff;
+      --card:#ffffff;
+      --accent:#f59e0b;
+      --accent2:#0ea5e9;
+      --ok:#16a34a;
+      --bad:#dc2626;
+      --text:#1f2937;
+      --muted:#6b7280;
+      --soft:#e0f2f1;
+      --border:#e5e7eb;
+      --shadow:0 14px 40px rgba(0,0,0,.10);
+      --radius:24px;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Segoe UI", Arial, sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top left, #fde68a 0, transparent 25%),
+        radial-gradient(circle at top right, #bae6fd 0, transparent 25%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      min-height:100vh;
+      padding:24px;
+    }
+    .wrap{
+      max-width:980px;
+      margin:0 auto;
+    }
+    .hero{
+      background:rgba(255,255,255,.75);
+      backdrop-filter: blur(10px);
+      border:1px solid rgba(255,255,255,.6);
+      border-radius:28px;
+      padding:28px;
+      box-shadow:var(--shadow);
+      margin-bottom:20px;
+    }
+    .title{
+      display:flex;
+      gap:16px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+    .title-badge{
+      width:62px;height:62px;border-radius:18px;
+      display:grid;place-items:center;
+      background:linear-gradient(135deg, #f59e0b, #fb7185);
+      color:white;font-size:30px;box-shadow:var(--shadow);
+    }
+    h1{margin:0;font-size:clamp(28px,4vw,42px)}
+    .sub{margin-top:8px;color:var(--muted);font-size:17px;line-height:1.45}
+    .chips{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+    .chip{
+      background:white;border:1px solid var(--border);border-radius:999px;
+      padding:8px 14px;font-weight:600;font-size:14px;
+    }
+
+    .card{
+      background:rgba(255,255,255,.88);
+      backdrop-filter: blur(10px);
+      border:1px solid rgba(255,255,255,.65);
+      border-radius:28px;
+      box-shadow:var(--shadow);
+      overflow:hidden;
+    }
+
+    .topbar{
+      display:flex;justify-content:space-between;gap:16px;align-items:center;
+      padding:18px 22px;border-bottom:1px solid #eef2f7;flex-wrap:wrap;
+      background:linear-gradient(90deg, rgba(245,158,11,.1), rgba(14,165,233,.08));
+    }
+    .statline{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+    .pill{
+      padding:10px 14px;border-radius:999px;background:white;border:1px solid var(--border);
+      font-weight:700;
+    }
+    .timer{
+      min-width:118px;text-align:center;
+      background:white;border:1px solid var(--border);border-radius:16px;padding:10px 12px;
+    }
+    .timer .big{font-size:28px;font-weight:800;line-height:1}
+    .timer.low{outline:3px solid rgba(220,38,38,.18)}
+    .bar{
+      height:14px;background:#edf2f7;border-radius:999px;overflow:hidden;
+      border:1px solid #e5e7eb;
+    }
+    .bar > div{
+      height:100%;
+      background:linear-gradient(90deg, #0ea5e9, #f59e0b);
+      width:100%;
+      transition:width 1s linear;
+    }
+
+    .content{padding:28px}
+    .qtype{
+      display:inline-block;
+      font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+      background:#ecfeff;color:#0f766e;border:1px solid #a5f3fc;
+      border-radius:999px;padding:8px 12px;margin-bottom:12px;
+    }
+    .question{
+      font-size:clamp(24px,3vw,34px);
+      font-weight:800;line-height:1.25;margin:6px 0 10px;
+    }
+    .prompt{
+      color:var(--muted);font-size:16px;margin-bottom:20px;line-height:1.5;
+    }
+
+    .options{display:grid;gap:14px}
+    .option{
+      width:100%;text-align:left;background:white;border:2px solid #e5e7eb;
+      border-radius:20px;padding:16px 18px;font-size:18px;font-weight:650;
+      cursor:pointer;transition:.18s ease;
+      box-shadow:0 4px 14px rgba(0,0,0,.04);
+    }
+    .option:hover{transform:translateY(-2px);border-color:#f59e0b}
+    .option.correct{background:#f0fdf4;border-color:#86efac}
+    .option.wrong{background:#fef2f2;border-color:#fca5a5}
+
+    .inputRow{display:flex;gap:12px;flex-wrap:wrap}
+    input[type="text"]{
+      flex:1;min-width:240px;padding:16px 18px;border-radius:18px;border:2px solid #dbe3ea;
+      font-size:18px;outline:none;
+    }
+    input[type="text"]:focus{border-color:#0ea5e9}
+    .btn{
+      border:none;border-radius:18px;padding:15px 20px;font-size:17px;font-weight:800;
+      cursor:pointer;transition:.18s ease;
+    }
+    .btn-primary{background:linear-gradient(135deg,#0ea5e9,#0284c7);color:white}
+    .btn-secondary{background:white;border:2px solid #dbe3ea;color:#111827}
+    .btn:hover{transform:translateY(-2px)}
+
+    .feedback{
+      margin-top:18px;padding:16px 18px;border-radius:18px;font-weight:700;display:none;
+    }
+    .feedback.ok{display:block;background:#f0fdf4;color:#166534;border:1px solid #86efac}
+    .feedback.bad{display:block;background:#fef2f2;color:#991b1b;border:1px solid #fca5a5}
+    .hint{margin-top:8px;font-weight:600}
+
+    .footer{
+      display:flex;justify-content:space-between;gap:14px;align-items:center;flex-wrap:wrap;
+      padding:0 28px 28px;
+    }
+
+    .screen{
+      text-align:center;padding:34px;
+    }
+    .startbox,.endbox{
+      background:linear-gradient(135deg, rgba(255,255,255,.95), rgba(255,255,255,.82));
+      border:1px solid rgba(255,255,255,.75);
+      border-radius:28px; box-shadow:var(--shadow);
+      padding:34px;
+    }
+    .emoji{font-size:54px}
+    .scoreBig{
+      font-size:56px;font-weight:900;line-height:1;margin:12px 0;
+      background:linear-gradient(135deg,#0ea5e9,#f59e0b);
+      -webkit-background-clip:text;background-clip:text;color:transparent;
+    }
+    .mini{
+      color:var(--muted);font-size:16px;line-height:1.5;
+    }
+    .grid2{
+      display:grid;grid-template-columns:repeat(2,1fr);gap:14px;margin-top:20px;
+    }
+    .smallCard{
+      background:white;border:1px solid var(--border);border-radius:22px;padding:18px;
+      box-shadow:0 6px 18px rgba(0,0,0,.05);
+    }
+    .smallCard strong{display:block;font-size:28px;margin-top:4px}
+    .review{
+      margin-top:20px;text-align:left;background:white;border:1px solid var(--border);border-radius:22px;padding:18px;
+      max-height:320px;overflow:auto;
+    }
+    .reviewItem{padding:12px 0;border-bottom:1px dashed #e5e7eb}
+    .reviewItem:last-child{border-bottom:none}
+    .muted{color:var(--muted)}
+    @media (max-width:700px){
+      body{padding:14px}
+      .content{padding:20px}
+      .footer{padding:0 20px 20px}
+      .grid2{grid-template-columns:1fr}
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <div class="title">
+        <div class="title-badge">🎯</div>
+        <div>
+          <h1>Quiz visual de vocabulari</h1>
+          <div class="sub">35 preguntes variades sobre <strong>verbs</strong> i <strong>travel</strong>: multiple choice, traducció en dos sentits, frases trampa, completar buits i més.</div>
+        </div>
+      </div>
+      <div class="chips">
+        <div class="chip">⏱️ 40 segons per pregunta</div>
+        <div class="chip">🎮 Autocorrecció</div>
+        <div class="chip">📊 Puntuació final</div>
+        <div class="chip">➡️ Es pot saltar</div>
+      </div>
+    </div>
+
+    <div id="app"></div>
+  </div>
+
+<script>
+const questions = [
+  {type:"mc", label:"Multiple choice", q:"Quina és la traducció correcta de <b>achieve</b>?", prompt:"Tria l'opció correcta.", options:["oblidar","aconseguir","comportar-se","sortir"], answer:"aconseguir"},
+  {type:"mc", label:"Reverse translation", q:"Com es diu <b>penedir-se de</b> en anglès?", prompt:"Atenció: hi ha opcions molt semblants.", options:["respect","regret","succeed","expect"], answer:"regret"},
+  {type:"mc", label:"Tricky question", q:"Quina paraula significa <b>donar</b> en el vocabulari treballat?", prompt:"No és el verb general 'give'.", options:["give away","manage","admire","attract"], answer:"give away"},
+  {type:"input", label:"Fill in the gap", q:"I hope I can ______ my goals this year.", prompt:"Escriu el verb en anglès.", answer:["achieve"]},
+  {type:"mc", label:"Català → anglès", q:"Com es diu <b>admirar</b> en anglès?", prompt:"Tria la resposta correcta.", options:["admire","behave","manage","expect"], answer:"admire"},
+  {type:"mc", label:"Anglès → català", q:"<b>behave</b> vol dir...", prompt:"Quina és la millor traducció?", options:["portar-se / comportar-se","atreure","descansar","tenir èxit"], answer:"portar-se / comportar-se"},
+  {type:"mc", label:"Tricky question", q:"Quin verb NO és del camp semàntic de 'success'?", prompt:"Busca el que no encaixa.", options:["succeed","achieve","regret","manage"], answer:"regret"},
+  {type:"input", label:"Complete the sentence", q:"She really ______ her teachers. (admirar)", prompt:"Escriu el verb en anglès, forma base.", answer:["admires","admire"]},
+  {type:"mc", label:"Multiple choice", q:"Quina és la traducció de <b>attract</b>?", prompt:"", options:["atreure","tenir èxit","dirigir","donar"], answer:"atreure"},
+  {type:"mc", label:"Reverse translation", q:"Com es diu <b>desenvolupar</b> en anglès?", prompt:"", options:["develop","departure","respect","suitcase"], answer:"develop"},
+
+  {type:"mc", label:"Sentence choice", q:"Quina frase és correcta?", prompt:"Només una opció fa servir bé el vocabulari.", options:[
+    "I regret my homework.",
+    "I manage a football match from the airport.",
+    "They expect good news tomorrow.",
+    "She achieve a passport."
+  ], answer:"They expect good news tomorrow."},
+  {type:"input", label:"Fill in the gap", q:"We must ______ the rules. (respectar)", prompt:"Escriu el verb en anglès.", answer:["respect"]},
+  {type:"mc", label:"Anglès → català", q:"<b>succeed</b> vol dir...", prompt:"", options:["fracassar","tenir èxit","fer una reserva","arribar"], answer:"tenir èxit"},
+  {type:"mc", label:"Tricky question", q:"Quina parella és INCORRECTA?", prompt:"Troba l'error.", options:[
+    "manage — dirigir",
+    "expect — esperar",
+    "fancy — agradar / venir de gust",
+    "arrival — sortida"
+  ], answer:"arrival — sortida"},
+  {type:"mc", label:"Català → anglès", q:"Com es diu <b>venir de gust</b> en anglès?", prompt:"", options:["fancy","regret","behave","book a room"], answer:"fancy"},
+  {type:"input", label:"Short answer", q:"He decided to ______ his old clothes to charity. (donar)", prompt:"Resposta exacta del vocabulari treballat.", answer:["give away"]},
+  {type:"mc", label:"Tricky question", q:"Quina opció està relacionada amb <b>dirigir</b>?", prompt:"", options:["manage","seat","arrival","passport"], answer:"manage"},
+  {type:"mc", label:"Reverse translation", q:"Com es diu <b>esperar</b> en anglès?", prompt:"", options:["expect","exit","respect","passenger"], answer:"expect"},
+
+  {type:"mc", label:"Travel", q:"Quina és la traducció correcta de <b>arrival</b>?", prompt:"", options:["sortida","arribada","bitllet","reserva"], answer:"arribada"},
+  {type:"mc", label:"Travel", q:"Com es diu <b>passaport</b> en anglès?", prompt:"", options:["passport","passenger","ticket office","seat"], answer:"passport"},
+  {type:"input", label:"Fill in the gap", q:"The plane ______ at 8:30. (sortida / sortir)", prompt:"Escriu la paraula del vocabulari.", answer:["departs","departure"]},
+  {type:"mc", label:"Anglès → català", q:"<b>book a room</b> vol dir...", prompt:"", options:["comprar un bitllet","reservar una habitació","entrar a l'hotel","canviar d'habitació"], answer:"reservar una habitació"},
+  {type:"mc", label:"Tricky question", q:"Quina d'aquestes paraules és una persona i no un objecte o acció?", prompt:"", options:["passenger","passport","seat","arrival"], answer:"passenger"},
+  {type:"mc", label:"Català → anglès", q:"Com es diu <b>maleta</b> en anglès?", prompt:"", options:["seat","suitcase","passport","architecture"], answer:"suitcase"},
+  {type:"input", label:"Reverse translation", q:"Escriu en anglès: <b>taquilla</b>", prompt:"Resposta de dues paraules.", answer:["ticket office"]},
+  {type:"mc", label:"Multiple choice", q:"Quina és la traducció de <b>by sea</b>?", prompt:"", options:["per aire","per terra","per mar","a peu"], answer:"per mar"},
+  {type:"mc", label:"Tricky question", q:"Quina opció completa millor la frase? <br><b>We travelled ______ to the island.</b>", prompt:"", options:["by land","by sea","book a room","ticket office"], answer:"by sea"},
+  {type:"mc", label:"Travel", q:"<b>seat</b> vol dir...", prompt:"", options:["seient","passadís","bitllet","vol"], answer:"seient"},
+  {type:"input", label:"Fill in the gap", q:"Before flying, you need a ______.", prompt:"Escriu la paraula en anglès.", answer:["passport"]},
+  {type:"mc", label:"Travel", q:"Com es diu <b>fer una reserva</b> en anglès?", prompt:"", options:["make a reservation","take a break","give away","arrival"], answer:"make a reservation"},
+
+  {type:"mc", label:"Mixed", q:"Quina frase és correcta?", prompt:"", options:[
+    "The passenger is inside the suitcase.",
+    "I need my passport to travel.",
+    "We book a sea to London.",
+    "The ticket office is a person."
+  ], answer:"I need my passport to travel."},
+  {type:"mc", label:"Mixed", q:"<b>take a break</b> vol dir...", prompt:"", options:["fer una reserva","descansar / fer una pausa","tenir èxit","arribar"], answer:"descansar / fer una pausa"},
+  {type:"input", label:"Reverse translation", q:"Escriu en anglès: <b>vol</b>", prompt:"", answer:["flight"]},
+  {type:"mc", label:"Tricky question", q:"Quina parella és correcta?", prompt:"", options:[
+    "departure — arribada",
+    "passenger — passatger/a",
+    "architecture — maleta",
+    "seat — sortida"
+  ], answer:"passenger — passatger/a"},
+  {type:"mc", label:"Mixed", q:"Quina paraula completa millor la frase? <br><b>At the airport, the ______ showed her passport.</b>", prompt:"", options:["seat","passenger","arrival","ticket office"], answer:"passenger"},
+  {type:"input", label:"Final challenge", q:"Traducció al català: <b>respect</b>", prompt:"Escriu una sola paraula.", answer:["respectar"]}
+];
+
+let state = {
+  index: -1,
+  score: 0,
+  correct: 0,
+  wrong: 0,
+  skipped: 0,
+  timeLeft: 40,
+  timer: null,
+  answers: []
+};
+
+function norm(s){
+  return s.toString().trim().toLowerCase()
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s+/g, " ");
+}
+
+function app(html){ document.getElementById("app").innerHTML = html; }
+
+function startScreen(){
+  app(`
+    <div class="screen">
+      <div class="startbox">
+        <div class="emoji">🚀</div>
+        <h2>Preparat/da?</h2>
+        <p class="mini">Aquest quiz és més visual i variat: preguntes amb trampa, traduccions en els dos sentits, completar frases i selecció múltiple.</p>
+        <div class="grid2">
+          <div class="smallCard">Preguntes<strong>${questions.length}</strong></div>
+          <div class="smallCard">Temps per pregunta<strong>40s</strong></div>
+        </div>
+        <div style="margin-top:22px">
+          <button class="btn btn-primary" onclick="nextQuestion()">Començar el quiz ✨</button>
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+function topUI(){
+  const progress = ((state.index) / questions.length) * 100;
+  const qnum = state.index + 1;
+  return `
+    <div class="card">
+      <div class="topbar">
+        <div style="flex:1;min-width:260px">
+          <div class="statline">
+            <div class="pill">Pregunta ${qnum}/${questions.length}</div>
+            <div class="pill">✅ ${state.correct}</div>
+            <div class="pill">❌ ${state.wrong}</div>
+            <div class="pill">⏭️ ${state.skipped}</div>
+          </div>
+          <div class="bar" style="margin-top:14px"><div id="timebar" style="width:100%"></div></div>
+        </div>
+        <div id="timerBox" class="timer">
+          <div class="muted">Temps</div>
+          <div class="big" id="timeNum">${state.timeLeft}</div>
+        </div>
+      </div>
+      <div class="content" id="contentArea"></div>
+      <div class="footer">
+        <button class="btn btn-secondary" onclick="skipQuestion()">Saltar ⏭️</button>
+        <div class="muted">Pots passar la pregunta si no la saps.</div>
+      </div>
+    </div>
+  `;
+}
+
+function renderQuestion(){
+  app(topUI());
+  const q = questions[state.index];
+  const content = document.getElementById("contentArea");
+
+  let html = `
+    <div class="qtype">${q.label}</div>
+    <div class="question">${q.q}</div>
+    <div class="prompt">${q.prompt || "&nbsp;"}</div>
+  `;
+
+  if(q.type === "mc"){
+    html += `<div class="options">`;
+    q.options.forEach(opt => {
+      html += `<button class="option" onclick="answerMC(this, ${JSON.stringify(opt).replace(/"/g, '&quot;')})">${opt}</button>`;
+    });
+    html += `</div>`;
+    html += `<div id="feedback" class="feedback"></div>`;
+  } else {
+    html += `
+      <div class="inputRow">
+        <input id="textAnswer" type="text" placeholder="Escriu la teva resposta aquí..." onkeydown="if(event.key==='Enter'){submitInput()}"/>
+        <button class="btn btn-primary" onclick="submitInput()">Comprovar ✅</button>
+      </div>
+      <div id="feedback" class="feedback"></div>
+    `;
+  }
+
+  content.innerHTML = html;
+  startTimer();
+}
+
+function startTimer(){
+  clearInterval(state.timer);
+  state.timeLeft = 40;
+  updateTimerUI();
+  state.timer = setInterval(() => {
+    state.timeLeft--;
+    updateTimerUI();
+    if(state.timeLeft <= 0){
+      clearInterval(state.timer);
+      autoSkip();
+    }
+  }, 1000);
+}
+
+function updateTimerUI(){
+  const tn = document.getElementById("timeNum");
+  const bar = document.getElementById("timebar");
+  const box = document.getElementById("timerBox");
+  if(tn) tn.textContent = state.timeLeft;
+  if(bar) bar.style.width = (state.timeLeft / 40 * 100) + "%";
+  if(box){
+    if(state.timeLeft <= 10) box.classList.add("low");
+    else box.classList.remove("low");
+  }
+}
+
+function lockOptions(){
+  document.querySelectorAll(".option").forEach(btn => btn.disabled = true);
+  const inp = document.getElementById("textAnswer");
+  if(inp) inp.disabled = true;
+}
+
+function showFeedback(ok, msg){
+  const fb = document.getElementById("feedback");
+  fb.className = "feedback " + (ok ? "ok" : "bad");
+  fb.innerHTML = msg;
+}
+
+function nextQuestion(){
+  clearInterval(state.timer);
+  state.index++;
+  if(state.index >= questions.length){
+    endScreen();
+    return;
+  }
+  renderQuestion();
+}
+
+function record(result, userAnswer){
+  const q = questions[state.index];
+  state.answers.push({
+    q: q.q.replace(/<[^>]*>/g, ''),
+    expected: Array.isArray(q.answer) ? q.answer[0] : q.answer,
+    got: userAnswer,
+    result
+  });
+}
+
+function answerMC(button, chosen){
+  clearInterval(state.timer);
+  lockOptions();
+  const q = questions[state.index];
+  const buttons = Array.from(document.querySelectorAll(".option"));
+  buttons.forEach(b => {
+    if(b.textContent === q.answer) b.classList.add("correct");
+    if(b.textContent === chosen && chosen !== q.answer) b.classList.add("wrong");
+  });
+
+  if(chosen === q.answer){
+    state.score++;
+    state.correct++;
+    record("correct", chosen);
+    showFeedback(true, "🎉 Correcte! Molt bé.");
+  } else {
+    state.wrong++;
+    record("wrong", chosen);
+    showFeedback(false, `😅 No exactament. La resposta correcta era <b>${q.answer}</b>.`);
+  }
+  setTimeout(nextQuestion, 1600);
+}
+
+function submitInput(){
+  const inp = document.getElementById("textAnswer");
+  if(!inp || inp.disabled) return;
+  clearInterval(state.timer);
+  lockOptions();
+  const val = inp.value.trim();
+  const q = questions[state.index];
+  const answers = Array.isArray(q.answer) ? q.answer : [q.answer];
+  const ok = answers.some(a => norm(a) === norm(val));
+
+  if(ok){
+    state.score++;
+    state.correct++;
+    record("correct", val);
+    showFeedback(true, "✅ Correcte!");
+  } else {
+    state.wrong++;
+    record("wrong", val || "(en blanc)");
+    showFeedback(false, `❌ No és correcte. Resposta esperada: <b>${answers[0]}</b>.`);
+  }
+  setTimeout(nextQuestion, 1700);
+}
+
+function skipQuestion(){
+  clearInterval(state.timer);
+  state.skipped++;
+  record("skipped", "(saltada)");
+  showFeedback(false, `⏭️ Pregunta saltada. La resposta correcta era <b>${Array.isArray(questions[state.index].answer) ? questions[state.index].answer[0] : questions[state.index].answer}</b>.`);
+  lockOptions();
+  setTimeout(nextQuestion, 1400);
+}
+
+function autoSkip(){
+  state.skipped++;
+  record("time", "(temps acabat)");
+  lockOptions();
+  showFeedback(false, `⏰ Temps acabat! La resposta correcta era <b>${Array.isArray(questions[state.index].answer) ? questions[state.index].answer[0] : questions[state.index].answer}</b>.`);
+  setTimeout(nextQuestion, 1500);
+}
+
+function endScreen(){
+  clearInterval(state.timer);
+  const percent = Math.round((state.score / questions.length) * 100);
+  let msg = "Bon treball!";
+  if(percent >= 85) msg = "Excel·lent! 🌟";
+  else if(percent >= 65) msg = "Molt bé! 👏";
+  else if(percent >= 45) msg = "Bé, però encara pots millorar 💪";
+  else msg = "Cal repassar una mica més 📘";
+
+  const review = state.answers.map((a,i) => `
+    <div class="reviewItem">
+      <div><strong>${i+1}. ${a.q}</strong></div>
+      <div class="muted">La teva resposta: ${a.got}</div>
+      <div class="muted">Resposta correcta: ${a.expected}</div>
+    </div>
+  `).join("");
+
+  app(`
+    <div class="screen">
+      <div class="endbox">
+        <div class="emoji">🏁</div>
+        <h2>${msg}</h2>
+        <div class="scoreBig">${state.score}/${questions.length}</div>
+        <p class="mini">Has encertat un <strong>${percent}%</strong> del quiz.</p>
+
+        <div class="grid2">
+          <div class="smallCard">Correctes<strong>${state.correct}</strong></div>
+          <div class="smallCard">Incorrectes<strong>${state.wrong}</strong></div>
+          <div class="smallCard">Saltades / temps<strong>${state.skipped}</strong></div>
+          <div class="smallCard">Nivell final<strong>${percent >= 70 ? "Assolit" : "En procés"}</strong></div>
+        </div>
+
+        <div style="margin-top:22px">
+          <button class="btn btn-primary" onclick="restartQuiz()">Tornar a començar 🔁</button>
+        </div>
+
+        <div class="review">
+          <h3 style="margin-top:0">Revisió de respostes</h3>
+          ${review}
+        </div>
+      </div>
+    </div>
+  `);
+}
+
+function restartQuiz(){
+  state = { index:-1, score:0, correct:0, wrong:0, skipped:0, timeLeft:40, timer:null, answers:[] };
+  startScreen();
+}
+
+startScreen();
+</script>
+</body>
+</html>
